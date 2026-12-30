@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Crimson JWT Help</title>
+</head>
+<body>
+<h1>Crimson JWT</h1>
+<p>Crimson JWT extracts, decodes and analyses JSON Web Tokens from ZAP proxy traffic and lets you inspect, filter, verify, forge and report on them.</p>
+
+<h2>Views</h2>
+<ul>
+<li><strong>Overview</strong>: metric cards, algorithm and validity charts, and the riskiest tokens.</li>
+<li><strong>Tokens</strong>: filterable table of captured tokens. Use the toolbar search, risk and status filters to narrow all views. Right-click a row for copy, tamper, verify and compare actions.</li>
+<li><strong>Tree</strong>: group by any JSON claim or domain (and optionally sub-group) to explore users, issuers and tokens.</li>
+<li><strong>Graph</strong>: relationships between tokens, issuers, subjects, domains, audiences and algorithms. Use the mouse mode selector to switch between picking (click a node) and transforming (pan/zoom).</li>
+<li><strong>Timeline</strong>: issued-to-expiry bars grouped by issuer, algorithm, domain or status, with a now marker.</li>
+<li><strong>Findings</strong>: sortable list of all findings. Double-click a finding to open its token; filter by severity or text without losing rows.</li>
+<li><strong>JWT Detail</strong>: right-hand panel with Decoded JSON, Raw token, Findings and Metadata tabs, copy buttons and related-token links.</li>
+</ul>
+
+<h2>Actions</h2>
+<ul>
+<li><strong>Decode JWT</strong>: paste a token (Bearer prefix and line breaks are ignored) and inspect or add it to the store.</li>
+<li><strong>Tamper / Edit token</strong>: edit header/payload JSON, apply common attack presets (<code>alg:none</code>, RS→HS confusion, kid/jku/x5u/jwk payloads, claim changes), sign with an HMAC secret and send the forged request to ZAP Requester.</li>
+<li><strong>Verify signature</strong>: verify HMAC secrets, PEM public keys, JWKS URLs or OIDC issuer discovery.</li>
+<li><strong>Compare</strong>: compare claims between two tokens.</li>
+<li><strong>Export</strong>: export the filtered tokens as CSV/JSON or a Markdown/HTML report including findings. Raw tokens can be redacted.</li>
+</ul>
+
+<h2>Options</h2>
+<p>Tools → Options → Crimson JWT controls automatic cracking, alerts, initiator filtering, persistence, body/token limits, custom token parameter/field names, session clearing and an optional wordlist.</p>
+
+<h2>Notes</h2>
+<p>JWTs are extracted from request/response headers, cookies, query parameters, JSON bodies (including arrays and nested objects), form bodies and JWE 5-part tokens. Raw tokens are sensitive: persistence and exports can be disabled/redacted.</p>
+</body>
+</html>
