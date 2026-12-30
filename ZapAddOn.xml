@@ -1,6 +1,6 @@
 <zapaddon>
     <name>Crimson JWT</name>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <status>beta</status>
     <description>Extracts, decodes, and analyses JSON Web Tokens from proxy traffic.</description>
     <author>CrimsonWall</author>
