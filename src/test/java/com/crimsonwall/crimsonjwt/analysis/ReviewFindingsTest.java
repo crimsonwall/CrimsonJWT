@@ -86,4 +86,18 @@ class ReviewFindingsTest {
         assertFalse(alert.getOtherInfo().contains(secret));
         assertFalse(alert.getDescription().contains(secret));
     }
+
+    @Test
+    void everyFindingTypeGivesAnAlertThatZapAccepts() throws Exception {
+        JwtRecord record =
+                JwtDecoder.decode(
+                        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJDVyJ9.CW-signature", "crimsonwall.com", "test");
+        HttpMessage msg = new HttpMessage(new URI("https://crimsonwall.com/", true));
+        for (FindingType type : FindingType.values()) {
+            Finding finding = new Finding(type, Severity.LOW, "CW", "alg", "CW");
+            Alert alert =
+                    JwtAlertManager.buildAlert(msg, record, finding, "https://crimsonwall.com/");
+            assertEquals("60001-" + (type.ordinal() + 1), alert.getAlertRef());
+        }
+    }
 }

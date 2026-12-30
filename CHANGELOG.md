@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- ZAP alerts are raised. ZAP rejected every alert reference, so no alert appeared.
 - JWKS and OIDC documents are fetched through ZAP. Internal addresses, Safe mode and Protected mode are checked.
 - The token store file can be read only by the current user. The clear-text storage is documented.
 - A cracked HMAC secret is shown in the alert evidence only.

@@ -84,6 +84,14 @@ public final class JwtAlertManager {
         }
     }
 
+    /**
+     * ZAP accepts only a reference that starts with the plugin id. The number follows the order of
+     * {@link FindingType}, so add new types at the end.
+     */
+    static String zapAlertRef(FindingType type) {
+        return PLUGIN_ID + "-" + (type.ordinal() + 1);
+    }
+
     static Alert buildAlert(
             HttpMessage msg, JwtRecord record, Finding finding, String uri) {
         Alert alert =
@@ -92,7 +100,7 @@ public final class JwtAlertManager {
                         severityToRisk(finding.getSeverity()),
                         confidenceToZap(finding.getConfidence()),
                         finding.getTitle());
-        alert.setAlertRef(finding.getAlertRef());
+        alert.setAlertRef(zapAlertRef(finding.getType()));
         String value = finding.getValueString();
         // A cracked secret stays in the evidence only. Other fields go into reports.
         boolean secret = "WEAK_HMAC_SECRET".equals(finding.getType().name());
