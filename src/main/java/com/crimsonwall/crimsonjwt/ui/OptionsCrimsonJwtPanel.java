@@ -42,6 +42,8 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
     private final JCheckBox processOther = new JCheckBox("Also process scanner/spider/fuzzer traffic");
     private final JCheckBox persist = new JCheckBox("Persist captured tokens to disk");
     private final JCheckBox clearOnSession = new JCheckBox("Clear captured tokens when the ZAP session changes");
+    private final JCheckBox onlyInScope =
+            new JCheckBox(I18n.t("crimsonjwt.options.onlyInScope", "Only analyze URLs in ZAP scope"));
     private final JTextField maxBodyField = new JTextField(12);
     private final JTextField maxStoredField = new JTextField(10);
     private final JTextField customNamesField = new JTextField(32);
@@ -69,11 +71,16 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
         add(persist, gbc);
         gbc.gridy = row++;
         add(clearOnSession, gbc);
+        gbc.gridy = row++;
+        add(onlyInScope, gbc);
 
         autoCrack.setToolTipText("Run the bundled common-secret list (and wordlist) against HS* tokens");
         alertsEnabled.setToolTipText("Register findings as ZAP alerts");
         processOther.setToolTipText("Also scan spider, active scanner and fuzzer traffic (off by default for speed)");
-        persist.setToolTipText("Save captured tokens to ZAP_HOME/crimsonjwt/jwt-store.xml between sessions");
+        persist.setToolTipText(
+                I18n.t("crimsonjwt.options.persist.tooltip",
+                        "Save captured tokens to ZAP_HOME/crimsonjwt/jwt-store.xml. They are stored"
+                                + " as clear text."));
         clearOnSession.setToolTipText("Clear captured tokens when switching to a different ZAP session");
 
         gbc.gridwidth = 1;
@@ -137,6 +144,7 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
         processOther.setSelected(param.isProcessOtherInitiators());
         persist.setSelected(param.isPersist());
         clearOnSession.setSelected(param.isClearOnSessionChange());
+        onlyInScope.setSelected(param.isOnlyInScope());
         maxBodyField.setText(String.valueOf(Math.max(1, param.getMaxBodyBytes() / 1024)));
         maxStoredField.setText(String.valueOf(param.getMaxStoredTokens()));
         customNamesField.setText(param.getCustomTokenNames());
@@ -163,6 +171,7 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
         param.setProcessOtherInitiators(processOther.isSelected());
         param.setPersist(persist.isSelected());
         param.setClearOnSessionChange(clearOnSession.isSelected());
+        param.setOnlyInScope(onlyInScope.isSelected());
         param.setMaxBodyBytes(Integer.parseInt(maxBodyField.getText().trim()) * 1024);
         param.setMaxStoredTokens(Integer.parseInt(maxStoredField.getText().trim()));
         param.setCustomTokenNames(customNamesField.getText().trim());
@@ -179,6 +188,7 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
         param.setProcessOtherInitiators(false);
         param.setPersist(true);
         param.setClearOnSessionChange(false);
+        param.setOnlyInScope(false);
         param.setMaxBodyBytes(2 * 1024 * 1024);
         param.setMaxStoredTokens(10_000);
         param.setCustomTokenNames("");

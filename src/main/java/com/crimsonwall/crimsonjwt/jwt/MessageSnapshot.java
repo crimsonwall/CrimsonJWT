@@ -233,6 +233,11 @@ public final class MessageSnapshot {
             }
             req.append("\r\n");
             message.setRequestHeader(req.toString());
+            // A relative request line gives no host. Use the full URI that was captured.
+            if (uri.contains("://") && message.getRequestHeader().getURI().getHost() == null) {
+                message.getRequestHeader()
+                        .setURI(new org.apache.commons.httpclient.URI(uri, true));
+            }
             message.setRequestBody(requestBody == null ? "" : requestBody);
 
             StringBuilder resp = new StringBuilder();

@@ -84,7 +84,7 @@ public final class JwtAlertManager {
         }
     }
 
-    private static Alert buildAlert(
+    static Alert buildAlert(
             HttpMessage msg, JwtRecord record, Finding finding, String uri) {
         Alert alert =
                 new Alert(
@@ -93,7 +93,14 @@ public final class JwtAlertManager {
                         confidenceToZap(finding.getConfidence()),
                         finding.getTitle());
         alert.setAlertRef(finding.getAlertRef());
-        alert.setDescription(finding.getDescription());
+        String value = finding.getValueString();
+        // A cracked secret stays in the evidence only. Other fields go into reports.
+        boolean secret = "WEAK_HMAC_SECRET".equals(finding.getType().name());
+        String description = finding.getDescription();
+        if (secret && value != null && !value.isEmpty()) {
+            description = description.replace("'" + value + "'", "'(see evidence)'");
+        }
+        alert.setDescription(description);
         alert.setSolution(finding.getSolution());
         alert.setCweId(finding.getCweId());
         alert.setWascId(finding.getWascId());
@@ -104,10 +111,9 @@ public final class JwtAlertManager {
         alert.setUri(uri);
         alert.setMessage(msg);
         alert.setParam(finding.getField() != null ? finding.getField() : "");
-        String value = finding.getValueString();
         if (value != null && !"null".equals(value)) {
             alert.setEvidence(value);
-            if (!"<password detected>".equals(value) && !"<key data>".equals(value)) {
+            if (!secret && !"<password detected>".equals(value) && !"<key data>".equals(value)) {
                 alert.setAttack(value);
             }
         }
@@ -119,7 +125,7 @@ public final class JwtAlertManager {
                         + "\nField: "
                         + finding.getField()
                         + "\nValue: "
-                        + value);
+                        + (secret ? "(see evidence)" : value));
         alert.setTags(
                 Map.of(
                         "OWASP_2021_A07",

@@ -24,11 +24,13 @@ import com.crimsonwall.crimsonjwt.jwt.JwtDecoder;
 import com.crimsonwall.crimsonjwt.jwt.JwtRecord;
 import com.crimsonwall.crimsonjwt.jwt.MessageSnapshot;
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -381,6 +383,13 @@ public final class JwtStorage {
         save();
     }
 
+    /** Limits access to the owner. Systems without POSIX permissions keep their defaults. */
+    static void restrictToOwner(Path path, String permissions) throws IOException {
+        if (path.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(permissions));
+        }
+    }
+
     public synchronized void save() {
         if (!param.isPersist()) return;
         try {
@@ -391,6 +400,11 @@ public final class JwtStorage {
             }
             File file = new File(dir, "jwt-store.xml");
             File tmp = new File(dir, "jwt-store.xml.tmp");
+            // The file holds live tokens. Only the current user may read it.
+            restrictToOwner(dir.toPath(), "rwx------");
+            Files.deleteIfExists(tmp.toPath());
+            Files.createFile(tmp.toPath());
+            restrictToOwner(tmp.toPath(), "rw-------");
             ZapXmlConfiguration config = new ZapXmlConfiguration();
 
             int i = 0;

@@ -19,10 +19,6 @@ package com.crimsonwall.crimsonjwt.analysis;
 
 import com.crimsonwall.crimsonjwt.jwt.JwtRecord;
 import java.math.BigInteger;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.AlgorithmParameters;
 import java.security.KeyFactory;
@@ -36,7 +32,6 @@ import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.security.spec.X509EncodedKeySpec;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -106,13 +101,13 @@ public final class JwtVerifier {
         if (issuer.contains("/jwks")) return issuer;
         String base = issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
         String url = base + "/.well-known/openid-configuration";
-        String body = httpGet(url);
+        String body = JwksFetcher.get(url);
         JSONObject json = new JSONObject(body);
         return json.optString("jwks_uri", null);
     }
 
     private static Result verifyWithJwks(JwtRecord record, String jwksUrl) throws Exception {
-        String body = httpGet(jwksUrl);
+        String body = JwksFetcher.get(jwksUrl);
         JSONObject json = new JSONObject(body);
         JSONArray keys = json.optJSONArray("keys");
         if (keys == null || keys.isEmpty()) return new Result(false, "JWKS contains no keys.");
@@ -223,20 +218,5 @@ public final class JwtVerifier {
         byte[] y = Base64.getUrlDecoder().decode(jwk.getString("y"));
         ECPoint point = new ECPoint(new BigInteger(1, x), new BigInteger(1, y));
         return KeyFactory.getInstance("EC").generatePublic(new ECPublicKeySpec(point, ecSpec));
-    }
-
-    private static String httpGet(String url) throws Exception {
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
-        HttpRequest req =
-                HttpRequest.newBuilder(URI.create(url))
-                        .timeout(Duration.ofSeconds(10))
-                        .header("Accept", "application/json")
-                        .GET()
-                        .build();
-        HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
-        if (resp.statusCode() / 100 != 2) {
-            throw new IllegalStateException("HTTP " + resp.statusCode() + " fetching " + url);
-        }
-        return resp.body();
     }
 }

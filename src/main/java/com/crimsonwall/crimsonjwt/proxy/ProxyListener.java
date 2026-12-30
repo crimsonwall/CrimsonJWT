@@ -29,8 +29,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.parosproxy.paros.model.Model;
 import org.parosproxy.paros.network.HttpMessage;
 import org.parosproxy.paros.network.HttpSender;
 import org.zaproxy.zap.network.HttpSenderListener;
@@ -52,7 +54,14 @@ public final class ProxyListener implements HttpSenderListener {
     private volatile String cachedCustomCsv = null;
     private volatile JwtExtractor.CustomNames cachedCustomNames = JwtExtractor.CustomNames.EMPTY;
 
+    private final Predicate<String> scope;
+
     public ProxyListener(JwtStorage storage, CrimsonJwtParam param) {
+        this(storage, param, ProxyListener::isInScope);
+    }
+
+    ProxyListener(JwtStorage storage, CrimsonJwtParam param, Predicate<String> scope) {
+        this.scope = scope;
         this.storage = storage;
         this.param = param;
         this.worker =
@@ -81,13 +90,13 @@ public final class ProxyListener implements HttpSenderListener {
      */
     @Override
     public void onHttpRequestSend(HttpMessage msg, int initiator, HttpSender sender) {
-        if (!isWantedInitiator(initiator)) return;
+        if (!isWantedInitiator(initiator) || !isWantedTarget(msg)) return;
         submitSnapshot(msg, true, initiator);
     }
 
     @Override
     public void onHttpResponseReceive(HttpMessage msg, int initiator, HttpSender sender) {
-        if (!isWantedInitiator(initiator)) return;
+        if (!isWantedInitiator(initiator) || !isWantedTarget(msg)) return;
         submitSnapshot(msg, false, initiator);
     }
 
@@ -165,6 +174,20 @@ public final class ProxyListener implements HttpSenderListener {
             cachedCustomNames = JwtExtractor.CustomNames.fromCsv(csv);
         }
         return cachedCustomNames;
+    }
+
+    /** Applies the optional scope filter. A manual "analyze" action does not use it. */
+    private boolean isWantedTarget(HttpMessage msg) {
+        return !param.isOnlyInScope()
+                || scope.test(msg.getRequestHeader().getURI().toString());
+    }
+
+    private static boolean isInScope(String url) {
+        try {
+            return Model.getSingleton().getSession().isInScope(url);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private boolean isWantedInitiator(int initiator) {

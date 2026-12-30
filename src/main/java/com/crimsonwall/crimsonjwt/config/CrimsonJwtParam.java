@@ -32,6 +32,7 @@ public final class CrimsonJwtParam extends AbstractParam {
     private static final String KEY_OTHER_INITIATORS = BASE + ".processOtherInitiators";
     private static final String KEY_CUSTOM_NAMES = BASE + ".customTokenNames";
     private static final String KEY_WORDLIST = BASE + ".wordlistPath";
+    private static final String KEY_ONLY_IN_SCOPE = BASE + ".onlyInScope";
     private static final String KEY_CLEAR_ON_SESSION = BASE + ".clearOnSessionChange";
 
     private volatile boolean autoCrack = true;
@@ -43,6 +44,7 @@ public final class CrimsonJwtParam extends AbstractParam {
     private volatile String customTokenNames = "";
     private volatile String wordlistPath = "";
     private volatile boolean clearOnSessionChange = false;
+    private volatile boolean onlyInScope = false;
 
     @Override
     protected void parse() {
@@ -57,6 +59,7 @@ public final class CrimsonJwtParam extends AbstractParam {
         customTokenNames = c.getString(KEY_CUSTOM_NAMES, "");
         wordlistPath = c.getString(KEY_WORDLIST, "");
         clearOnSessionChange = c.getBoolean(KEY_CLEAR_ON_SESSION, false);
+        onlyInScope = c.getBoolean(KEY_ONLY_IN_SCOPE, false);
     }
 
     private void set(String key, Object value) {
@@ -136,6 +139,16 @@ public final class CrimsonJwtParam extends AbstractParam {
     public void setWordlistPath(String value) {
         this.wordlistPath = value == null ? "" : value;
         set(KEY_WORDLIST, this.wordlistPath);
+    }
+
+    /** True if only traffic of URLs in ZAP scope is analysed. */
+    public boolean isOnlyInScope() {
+        return onlyInScope;
+    }
+
+    public void setOnlyInScope(boolean value) {
+        this.onlyInScope = value;
+        set(KEY_ONLY_IN_SCOPE, value);
     }
 
     public boolean isClearOnSessionChange() {
