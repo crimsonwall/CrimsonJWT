@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A token that a request carries raises alerts again. Such tokens raised no alert before.
+- The repository no longer tracks the runtime token store.
+
 ## [1.0.1] - 2026-12-30
 
 ### Fixed

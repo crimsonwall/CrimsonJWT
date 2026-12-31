@@ -97,7 +97,8 @@ public final class MessageSnapshot {
         }
 
         String reqPrime = safePrime(reqHeader);
-        String respPrime = safePrime(respHeader);
+        // A request has no response yet. Its empty status line cannot be parsed later.
+        String respPrime = respHeader.isEmpty() ? "" : safePrime(respHeader);
         List<Header> reqHeaders = copyHeaders(reqHeader);
         List<Header> respHeaders = copyHeaders(respHeader);
 
@@ -240,19 +241,21 @@ public final class MessageSnapshot {
             }
             message.setRequestBody(requestBody == null ? "" : requestBody);
 
-            StringBuilder resp = new StringBuilder();
-            resp.append(responsePrimeHeader.isEmpty() ? "HTTP/1.1 200 OK" : responsePrimeHeader)
-                    .append("\r\n");
-            for (Header h : responseHeaders) {
-                if (h.name().equalsIgnoreCase("Content-Length")
-                        || h.name().equalsIgnoreCase("Transfer-Encoding")) {
-                    continue;
+            // Set the response only when the snapshot has one.
+            if (!responsePrimeHeader.isEmpty()) {
+                StringBuilder resp = new StringBuilder();
+                resp.append(responsePrimeHeader).append("\r\n");
+                for (Header h : responseHeaders) {
+                    if (h.name().equalsIgnoreCase("Content-Length")
+                            || h.name().equalsIgnoreCase("Transfer-Encoding")) {
+                        continue;
+                    }
+                    resp.append(h.name()).append(": ").append(h.value()).append("\r\n");
                 }
-                resp.append(h.name()).append(": ").append(h.value()).append("\r\n");
+                resp.append("\r\n");
+                message.setResponseHeader(resp.toString());
+                message.setResponseBody(responseBody == null ? "" : responseBody);
             }
-            resp.append("\r\n");
-            message.setResponseHeader(resp.toString());
-            message.setResponseBody(responseBody == null ? "" : responseBody);
             if (historyRef != null) {
                 message.setHistoryRef(historyRef);
             }
