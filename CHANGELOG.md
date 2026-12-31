@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## [1.0.2] - 2026-12-31
 
 ### Fixed
 
+- The empty view texts show as formatted text, not as HTML source.
+- The options page fits the options window. The fields are no longer very small.
 - A token that a request carries raises alerts again. Such tokens raised no alert before.
 - The repository no longer tracks the runtime token store.
 - The JWKS and OIDC fetch sends no ZAP cookies and no user authentication header.

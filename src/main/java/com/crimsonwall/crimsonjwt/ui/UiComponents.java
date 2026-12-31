@@ -17,6 +17,7 @@
  */
 package com.crimsonwall.crimsonjwt.ui;
 
+import org.zaproxy.zap.utils.ZapHtmlLabel;
 import com.crimsonwall.crimsonjwt.analysis.Severity;
 import java.awt.Color;
 import java.awt.Font;
@@ -171,7 +172,8 @@ public final class UiComponents {
 
     /** Small muted hint label used for empty states. */
     public static JLabel emptyState(String html) {
-        JLabel label = new JLabel("<html><center>" + html + "</center></html>");
+        // The text is fixed. ZAP shows HTML only in this label type.
+        JLabel label = new ZapHtmlLabel("<html><center>" + html + "</center></html>");
         label.setHorizontalAlignment(JLabel.CENTER);
         label.setForeground(ThemeColors.getMutedForeground());
         label.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));

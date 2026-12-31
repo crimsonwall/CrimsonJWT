@@ -46,8 +46,8 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
             new JCheckBox(I18n.t("crimsonjwt.options.onlyInScope", "Only analyze URLs in ZAP scope"));
     private final JTextField maxBodyField = new JTextField(12);
     private final JTextField maxStoredField = new JTextField(10);
-    private final JTextField customNamesField = new JTextField(32);
-    private final JTextField wordlistField = new JTextField(32);
+    private final JTextField customNamesField = new JTextField(14);
+    private final JTextField wordlistField = new JTextField(14);
 
     public OptionsCrimsonJwtPanel(CrimsonJwtParam param) {
         this.param = param;
@@ -99,7 +99,7 @@ public final class OptionsCrimsonJwtPanel extends AbstractParamPanel {
         row++;
         gbc.gridx = 0;
         gbc.gridy = row;
-        add(new JLabel("Extra token parameter/field names (comma separated):"), gbc);
+        add(new JLabel("Extra token names (comma separated):"), gbc);
         gbc.gridx = 1;
         customNamesField.setToolTipText("Additional query parameter/JSON field names that always hold a JWT");
         add(customNamesField, gbc);

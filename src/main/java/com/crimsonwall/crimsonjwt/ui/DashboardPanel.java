@@ -17,6 +17,7 @@
  */
 package com.crimsonwall.crimsonjwt.ui;
 
+import org.zaproxy.zap.utils.ZapHtmlLabel;
 import com.crimsonwall.crimsonjwt.analysis.Finding;
 import com.crimsonwall.crimsonjwt.analysis.Severity;
 import com.crimsonwall.crimsonjwt.jwt.JwtRecord;
@@ -340,8 +341,9 @@ public final class DashboardPanel extends JPanel implements JwtStorageListener {
             JPanel emptyBox = new JPanel();
             emptyBox.setLayout(new BoxLayout(emptyBox, BoxLayout.Y_AXIS));
             emptyBox.setAlignmentX(CENTER_ALIGNMENT);
+            // The text is fixed. ZAP shows HTML only in this label type.
             JLabel empty =
-                    new JLabel(
+                    new ZapHtmlLabel(
                             storage.size() == 0
                                     ? "<html><center><b>No JWTs captured yet</b><br>"
                                             + "Browse through the ZAP proxy to start collecting tokens, "
@@ -365,8 +367,9 @@ public final class DashboardPanel extends JPanel implements JwtStorageListener {
                 if (r.getWorstSeverityOrNull() != null) sorted.add(r);
             }
             if (sorted.isEmpty()) {
+                // The text is fixed. ZAP shows HTML only in this label type.
                 JLabel none =
-                        new JLabel(
+                        new ZapHtmlLabel(
                                 "<html><center><b>No findings in the current view.</b><br>"
                                         + "Captured tokens look clean so far.</center></html>");
                 none.setForeground(ThemeColors.getMutedForeground());
