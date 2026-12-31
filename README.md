@@ -25,6 +25,6 @@ The add-on archive is written to `build/zapAddOn/bin/`.
 ## Notes
 
 - Tokens persist to `ZAP_HOME/crimsonjwt/jwt-store.xml` when persistence is enabled. Persistence is on by default. **The tokens are stored as clear text.** On POSIX systems only the current user can read the file. Backups and synced folders still copy it. Disable persistence in Tools → Options → Crimson JWT if tokens should not be written to disk.
-- JWKS and OIDC documents are fetched through ZAP, without redirects. Internal addresses are refused unless the URL is in ZAP scope. Safe mode sends nothing.
+- JWKS and OIDC documents are fetched through ZAP, without redirects. Internal addresses are refused unless the URL is in ZAP scope. Safe mode sends nothing. The request carries no ZAP cookies and no user authentication header, and Replacer rules do not apply to it. A TLS client certificate that you set in ZAP still applies. The address check is not tied to the connection, so a host name that changes its address can pass it.
 - Enable "Only analyze URLs in ZAP scope" to skip third-party hosts.
 - Active tampering actions open requests in ZAP Requester; ZAP's scope and mode controls still apply to what you send.

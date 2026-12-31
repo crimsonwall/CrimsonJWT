@@ -442,7 +442,27 @@ public final class JwtStorage {
         }
     }
 
+    // An older version could write a store that other users can read.
+    private static void restrictExistingStore() {
+        File dir = new File(Constant.getZapHome(), "crimsonjwt");
+        try {
+            if (dir.isDirectory()) {
+                restrictToOwner(dir.toPath(), "rwx------");
+            }
+            for (String name : new String[] {"jwt-store.xml", "jwt-store.xml.tmp"}) {
+                File file = new File(dir, name);
+                if (file.isFile()) {
+                    restrictToOwner(file.toPath(), "rw-------");
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Could not limit access to the JWT store: {}", e.getMessage());
+        }
+    }
+
     public synchronized void load() {
+        // Limit access even when persistence is off. The old file stays on disk.
+        restrictExistingStore();
         if (!param.isPersist()) return;
         try {
             File file = new File(Constant.getZapHome(), "crimsonjwt/jwt-store.xml");
