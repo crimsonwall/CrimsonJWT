@@ -378,7 +378,8 @@ public final class JwtStorage {
         return failedMessages.get();
     }
 
-    private void autoSave() {
+    // The save thread calls this. Tests call it also.
+    void autoSave() {
         if (!dirty.get() || !param.isPersist() || closed) return;
         save();
     }
@@ -392,6 +393,7 @@ public final class JwtStorage {
 
     public synchronized void save() {
         if (!param.isPersist()) return;
+        boolean saved = false;
         try {
             File dir = new File(Constant.getZapHome(), "crimsonjwt");
             if (!dir.exists() && !dir.mkdirs()) {
@@ -407,6 +409,8 @@ public final class JwtStorage {
             restrictToOwner(tmp.toPath(), "rw-------");
             ZapXmlConfiguration config = new ZapXmlConfiguration();
 
+            // Clear the flag before the read. A token that arrives now sets it again.
+            dirty.set(false);
             int i = 0;
             for (JwtRecord r : records.values()) {
                 String prefix = "jwt(" + i + ")";
@@ -435,10 +439,13 @@ public final class JwtStorage {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmpPath, target, StandardCopyOption.REPLACE_EXISTING);
             }
-            dirty.set(false);
+            saved = true;
             LOGGER.debug("Saved {} JWTs to {}", i, file.getAbsolutePath());
         } catch (Exception e) {
             LOGGER.error("Failed to save JWT store", e);
+        } finally {
+            // The next run must try again after a failure.
+            if (!saved) dirty.set(true);
         }
     }
 

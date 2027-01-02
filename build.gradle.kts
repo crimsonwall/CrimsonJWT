@@ -52,12 +52,18 @@ dependencies {
     implementation("net.sf.jung:jung-visualization:2.1.1")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.mockito:mockito-core:5.14.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
     testImplementation("org.zaproxy:zap:2.17.0")
 }
 
 tasks.test {
     useJUnitPlatform()
+    // Use a throwaway home. The tests must not change the real ZAP home of the user.
+    val zapTestHome = layout.buildDirectory.dir("test-zap-home").get().asFile
+    systemProperty("user.home", zapTestHome.absolutePath)
+    systemProperty("java.awt.headless", "true")
+    doFirst { zapTestHome.mkdirs() }
 }
 
 spotless {
@@ -83,6 +89,58 @@ spotless {
              * limitations under the License.
              */
             """.trimIndent(),
+        )
+    }
+}
+
+// Optional MCP support. ZAP loads it only when the MCP add-on is present.
+// The MCP add-on file: the property, then the ZAP home, then the copy beside Crimson Assist.
+val mcpAddonJar =
+    listOfNotNull(
+        providers.gradleProperty("mcpAddonJar").orNull,
+        "${System.getProperty("user.home")}/.ZAP/plugin/mcp-alpha-0.5.0.zap",
+        "../crimsonassist/libs/mcp-alpha-0.5.0.zap",
+    ).map { file(it) }.let { files -> files.firstOrNull { it.isFile } ?: files.last() }
+
+if (mcpAddonJar.isFile) {
+    zapAddOn {
+        manifest {
+            extensions {
+                register("com.crimsonwall.crimsonjwt.mcp.ExtensionCrimsonJwtMcp") {
+                    classnames {
+                        allowed.set(listOf("com.crimsonwall.crimsonjwt.mcp"))
+                    }
+                    dependencies {
+                        addOns {
+                            register("mcp") {
+                                version.set(">= 0.5.0")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    dependencies {
+        "compileOnly"(files(mcpAddonJar))
+    }
+} else {
+    logger.warn("MCP tools are NOT in this build. Use -PmcpAddonJar=<path of the mcp add-on file>.")
+    sourceSets.named("main") {
+        java.exclude("com/crimsonwall/crimsonjwt/mcp/**")
+    }
+}
+
+// The zaproxy plugin also checks the format of each properties file. Gradle caches and build
+// output of each level are not source, for example buildSrc/.gradle in a fresh copy.
+spotless {
+    format("properties") {
+        targetExclude(
+            "**/Messages_*_*.properties",
+            "**/gradle.properties",
+            "**/gradle-wrapper.properties",
+            "**/.gradle/**",
+            "**/build/**",
         )
     }
 }

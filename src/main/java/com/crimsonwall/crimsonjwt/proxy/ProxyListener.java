@@ -17,6 +17,7 @@
  */
 package com.crimsonwall.crimsonjwt.proxy;
 
+import com.crimsonwall.crimsonjwt.CoverageEvents;
 import com.crimsonwall.crimsonjwt.analysis.JwtAlertManager;
 import com.crimsonwall.crimsonjwt.config.CrimsonJwtParam;
 import com.crimsonwall.crimsonjwt.jwt.JwtExtractor;
@@ -53,6 +54,12 @@ public final class ProxyListener implements HttpSenderListener {
     private volatile boolean closed = false;
     private volatile String cachedCustomCsv = null;
     private volatile JwtExtractor.CustomNames cachedCustomNames = JwtExtractor.CustomNames.EMPTY;
+
+    /** Guards the event publisher against a thread that still runs during an unload. */
+    private final Object publishLock = new Object();
+
+    /** True after unload. No event goes out then. */
+    private boolean publishClosed;
 
     private final Predicate<String> scope;
 
@@ -164,6 +171,27 @@ public final class ProxyListener implements HttpSenderListener {
                 }
             }
             LOGGER.debug("Found JWT from {}: {}", ej.source, stored.getLabel());
+            if (result.added() || result.changed()) {
+                // Tell other add-ons that this token was analysed.
+                publishResult(snapshot.getMethod(), snapshot.getUri(), true);
+            }
+        }
+    }
+
+    /** Publishes one analysis result, until the add-on unloads. */
+    public void publishResult(String method, String url, boolean completed) {
+        synchronized (publishLock) {
+            if (!publishClosed) {
+                CoverageEvents.publish("CW-JWT-01", method, url, "", completed);
+            }
+        }
+    }
+
+    /** Removes the event publisher. No later result can register it again. */
+    public void closePublishing() {
+        synchronized (publishLock) {
+            publishClosed = true;
+            CoverageEvents.close();
         }
     }
 

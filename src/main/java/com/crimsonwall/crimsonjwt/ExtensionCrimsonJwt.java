@@ -36,6 +36,7 @@ import org.parosproxy.paros.extension.AbstractPanel;
 import org.parosproxy.paros.extension.ExtensionAdaptor;
 import org.parosproxy.paros.extension.ExtensionHook;
 import org.parosproxy.paros.extension.SessionChangedListener;
+import org.parosproxy.paros.model.Model;
 import org.parosproxy.paros.model.Session;
 import org.parosproxy.paros.network.HttpMessage;
 import org.parosproxy.paros.view.AbstractParamPanel;
@@ -54,6 +55,9 @@ public final class ExtensionCrimsonJwt extends ExtensionAdaptor implements Sessi
     private volatile CrimsonJwtParam param;
     private volatile OptionsCrimsonJwtPanel optionsPanel;
     private volatile boolean sessionSeen = false;
+
+    /** Shows if a session change was a save or an open. */
+    private final SessionData sessionData = new SessionData();
     private static ImageIcon cachedIcon;
 
     public ExtensionCrimsonJwt() {
@@ -85,6 +89,7 @@ public final class ExtensionCrimsonJwt extends ExtensionAdaptor implements Sessi
                     if (storage != null) storage.analyzeAllAsync();
                     if (mainPanel != null) mainPanel.refreshAllViews();
                 });
+        sessionData.remember(Model.getSingleton().getSession());
         extensionHook.addSessionListener(this);
 
         LOGGER.info("Crimson JWT extension hooked successfully");
@@ -121,11 +126,18 @@ public final class ExtensionCrimsonJwt extends ExtensionAdaptor implements Sessi
     @Override
     public void unload() {
         super.unload();
-        if (proxyListener != null) {
-            proxyListener.shutdown();
-        }
-        if (storage != null) {
-            storage.shutdown();
+        try {
+            if (proxyListener != null) {
+                proxyListener.shutdown();
+            }
+            if (storage != null) {
+                storage.shutdown();
+            }
+        } finally {
+            // Close the publisher after the threads. A thread must not register it again.
+            if (proxyListener != null) {
+                proxyListener.closePublishing();
+            }
         }
         if (mainPanel != null) {
             mainPanel.cleanup();
@@ -190,7 +202,10 @@ public final class ExtensionCrimsonJwt extends ExtensionAdaptor implements Sessi
 
     @Override
     public void sessionChanged(Session session) {
-        if (sessionSeen && getParam().isClearOnSessionChange()) {
+        // A save, also "Save as", is not a change of the session. The tokens stay then.
+        if (sessionSeen
+                && getParam().isClearOnSessionChange()
+                && !sessionData.isSame(session)) {
             getStorage().clear();
         }
         sessionSeen = true;
@@ -201,6 +216,8 @@ public final class ExtensionCrimsonJwt extends ExtensionAdaptor implements Sessi
         if (storage != null) {
             storage.save();
         }
+        // ZAP can give null here. Read the session that is open now.
+        sessionData.remember(Model.getSingleton().getSession());
     }
 
     @Override

@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- MCP tools for AI clients. They load only when the ZAP MCP add-on is installed. Results are redacted.
+- Test results are published on the ZAP event bus, for example for Crimson Assist.
+
+### Fixed
+
+- With "clear on session change" on, a save, "Save as" or a snapshot keeps the stored tokens.
+- A token that arrives during a save of the token store is saved by the next run.
+- An unload leaves no event publisher behind.
+- A failed view update goes to the ZAP log, not to the error output.
+
 ## [1.0.2] - 2026-12-31
 
 ### Fixed

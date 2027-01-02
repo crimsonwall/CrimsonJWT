@@ -23,6 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.Timer;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Coalesces UI refresh requests by key and runs them on the EDT after a short debounce.
@@ -31,6 +33,8 @@ import javax.swing.Timer;
  * runnable instead of accumulating and replaying every event.
  */
 public final class UiUpdateCoordinator {
+
+    private static final Logger LOGGER = LogManager.getLogger(UiUpdateCoordinator.class);
 
     private static final int DEBOUNCE_DELAY_MS = 300;
     private static final int MAX_PENDING_KEYS = 64;
@@ -77,7 +81,8 @@ public final class UiUpdateCoordinator {
             try {
                 update.run();
             } catch (Exception e) {
-                System.err.println("Error executing UI update: " + e.getMessage());
+                // One failed update must not stop the other updates.
+                LOGGER.warn("Error executing UI update", e);
             }
         }
     }
